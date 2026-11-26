@@ -68,4 +68,3 @@ def parse_tokens(tokens):
 
 def parse_file(path):
     return parse_tokens(tokenize(path))
-
