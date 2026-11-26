@@ -1,0 +1,67 @@
+import sys
+ 
+from parse import tokenize, parse_tokens
+from router import Route_Net
+ 
+ 
+ 
+def countStats(branches):
+     
+    wl = 0
+    vias = 0
+    for branch in branches:
+        for i in range(1, len(branch)):
+            if branch[i][2] != branch[i-1][2]:
+                vias += 1
+            else:
+                wl += 1
+    
+    return wl, vias
+
+
+
+def format_Output(name, branches):
+    lines = [f"NET {name}"]
+    if branches is None:
+        branches = []
+    for branch in branches:
+        lines.append("BRANCH")
+        for x, y, l in branch:
+            lines.append(f"{x} {y} {l}")
+    lines.append("END")
+    wl, vias = countStats(branches)
+    lines.append(f"WL {wl} VIAS {vias}")
+    return "\n".join(lines)
+
+
+
+def route(path):
+    W, H, via_cost, blocked, nets = parse_tokens(tokenize(path))
+    out = []
+    for name, pins in nets:
+        branches = Route_Net(pins, W, H, blocked, via_cost)
+        out.append(format_Output(name, branches))
+    print("\n".join(out))
+
+
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("usage: python3 run.py route FILE | draw FILE ROUTES", file=sys.stderr)
+        sys.exit(1)
+
+    command = sys.argv[1]
+
+    if command == "route":
+        route(sys.argv[2])
+    elif command == "draw":
+        print("draw not implemented yet", file=sys.stderr)
+        sys.exit(1)
+    else:
+        print(f"unknown command: {command}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

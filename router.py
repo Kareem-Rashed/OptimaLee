@@ -140,4 +140,3 @@ def Route_Net(pins, W, H, blocked, via_cost):
     return branches
     
     
-print(Route_Net([(0, 0), (4, 0), (2, 2)], 5, 3, set(), 2))

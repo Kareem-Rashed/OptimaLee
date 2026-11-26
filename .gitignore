@@ -1,1 +1,9 @@
 __pycache__/
+.DS_Store
+CSCE3304_Project_Option4_maze.pdf
+CSCE3304_Project_Option4_maze.md
+START_HERE.txt
+grade.py
+figures/
+tests/manifest.json
+tests/maze/
