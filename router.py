@@ -78,5 +78,66 @@ def dijkstra(tree_points, W, H, blocked, via_cost):
             
             
 
-labels = dijkstra([(0, 0, 1)], 4, 1, {(2, 0, 1)}, 2)
-print(labels)
+def traceback(labels, target, W, H, blocked, via_cost):
+    
+    path = [target]
+    current = target
+    
+    if target not in labels: return None
+    
+    while (labels[current]!= 0):
+        for move in MOVES:
+            if(not(is_valid(*current, move, W, H, blocked, None))):
+                continue
+            
+            
+            x, y, l = current
+            dx, dy, dl = move
+            neighbour = (x + dx, y + dy, l + dl)
+            
+            
+            if(move == MOVES[4]) or (move == MOVES[5]):
+                newcost = via_cost
+            else:
+                newcost =  1
+
+            if neighbour in labels and labels[neighbour] + newcost == labels[current]:
+                current = neighbour
+                path.append(neighbour)
+                break      
+            
+    path.reverse()
+    return path
+
+
+
+
+def Route_Net(pins, W, H, blocked, via_cost):
+    
+    pinsT = [(x, y, 1) for (x, y) in pins]
+    
+    numpin = len(pinsT)
+    
+    newblocked = None
+    
+    tree = {pinsT[0]}
+    branches = []
+    
+    for k in range(1, numpin):
+        target = pinsT[k]
+
+        newblocked = set(blocked)
+        for j in range(k + 1, numpin):
+            newblocked.add(pinsT[j])
+
+        labels = dijkstra(tree, W, H, newblocked, via_cost)
+        branch = traceback(labels, target, W, H, newblocked, via_cost)
+        if branch is None:
+            return None
+        branches.append(branch)
+        tree.update(branch)
+
+    return branches
+    
+    
+print(Route_Net([(0, 0), (4, 0), (2, 2)], 5, 3, set(), 2))
