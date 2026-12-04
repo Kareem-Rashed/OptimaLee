@@ -1,7 +1,7 @@
 import sys
  
 from parse import tokenize, parse_tokens
-from router import Route_Net
+from router import route_all
  
  
  
@@ -37,13 +37,19 @@ def format_Output(name, branches):
 
 def route(path):
     W, H, via_cost, blocked, nets = parse_tokens(tokenize(path))
+
+    answer = route_all(nets, W, H, blocked, via_cost)
+    if answer is None:
+        print("routing failed", file=sys.stderr)
+        sys.exit(1)
+
+    result, order, ripups = answer
+    print(f"order: {order}  ripups: {ripups}", file=sys.stderr)
+
     out = []
     for name, pins in nets:
-        branches = Route_Net(pins, W, H, blocked, via_cost)
-        out.append(format_Output(name, branches))
+        out.append(format_Output(name, result[name]))
     print("\n".join(out))
-
-
 
 
 def main():

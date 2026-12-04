@@ -155,3 +155,51 @@ def Route_Net(pins, W, H, blocked, via_cost, forbidden_Vias):
     return branches
     
     
+    
+def route_all(nets, W, H, blocked, via_cost):
+      
+    pins_of = dict(nets)
+
+    ripups = 0
+    order = []
+    for name, pins in nets:
+        order.append(name)    
+    
+    for attempt in range(100):
+        used = set()
+        forbidden = set()
+        result = {}
+        failed = None
+        
+        for name in order:
+            other_pins = set()
+            for other, pins in pins_of.items():
+                if(other!=name):
+                    for (x, y) in pins:
+                        other_pins.add((x, y, 1))
+            
+            net_blocked = blocked | used | other_pins
+            
+            branches = Route_Net(pins_of[name], W, H, net_blocked, via_cost, forbidden)
+            
+            if branches is None:
+                failed = name
+                break
+            
+            result[name] = branches 
+            
+            for branch in branches:
+                used.update(branch)       
+                
+            add_forbidens(branches, forbidden)
+            
+        if failed is None:
+            return result, order, ripups
+        
+        order.remove(failed)
+        order.insert(0, failed)
+        
+        ripups+=1
+    
+    return None
+    
