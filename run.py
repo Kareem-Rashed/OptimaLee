@@ -61,9 +61,13 @@ def main():
 
     if command == "route":
         route(sys.argv[2])
+        
     elif command == "draw":
-        print("draw not implemented yet", file=sys.stderr)
-        sys.exit(1)
+        if len(sys.argv) < 4:
+            print("usage: python3 run.py draw FILE ROUTES", file=sys.stderr)
+            sys.exit(1)
+        from draw import draw
+        print(draw(sys.argv[2], sys.argv[3]))
     else:
         print(f"unknown command: {command}", file=sys.stderr)
         sys.exit(1)
