@@ -35,10 +35,25 @@ def is_valid(x, y, l, move, W, H, blocked, forbidden_vias=None):
     
     return True
 
+
+
+def add_forbidens(branches, forbidden):
+    for branch in branches:
+        for i in range(1, len(branch)):
+            ax, ay, az = branch[i]
+            bx, by, bz = branch[i-1]
+            if (az != bz):
+                cut = min(az, bz)
+                for dx in range(-1, 2):
+                    for dy in range(-1,2):
+                        forbidden.add((ax + dx, by + dy, cut)) #ax = bx, ay= by
+            
+            
+        
     
     
     
-def dijkstra(tree_points, W, H, blocked, via_cost):
+def dijkstra(tree_points, W, H, blocked, via_cost, forbidden_Vias):
 
     labels = {}
     
@@ -55,7 +70,7 @@ def dijkstra(tree_points, W, H, blocked, via_cost):
             continue
         
         for move in MOVES:
-            if(not(is_valid(*point, move, W, H, blocked, None))):
+            if(not(is_valid(*point, move, W, H, blocked, forbidden_Vias))):
                 continue
             
             
@@ -78,7 +93,7 @@ def dijkstra(tree_points, W, H, blocked, via_cost):
             
             
 
-def traceback(labels, target, W, H, blocked, via_cost):
+def traceback(labels, target, W, H, blocked, via_cost, forbidden_Vias):
     
     path = [target]
     current = target
@@ -87,7 +102,7 @@ def traceback(labels, target, W, H, blocked, via_cost):
     
     while (labels[current]!= 0):
         for move in MOVES:
-            if(not(is_valid(*current, move, W, H, blocked, None))):
+            if(not(is_valid(*current, move, W, H, blocked, forbidden_Vias))):
                 continue
             
             
@@ -112,7 +127,7 @@ def traceback(labels, target, W, H, blocked, via_cost):
 
 
 
-def Route_Net(pins, W, H, blocked, via_cost):
+def Route_Net(pins, W, H, blocked, via_cost, forbidden_Vias):
     
     pinsT = [(x, y, 1) for (x, y) in pins]
     
@@ -130,8 +145,8 @@ def Route_Net(pins, W, H, blocked, via_cost):
         for j in range(k + 1, numpin):
             newblocked.add(pinsT[j])
 
-        labels = dijkstra(tree, W, H, newblocked, via_cost)
-        branch = traceback(labels, target, W, H, newblocked, via_cost)
+        labels = dijkstra(tree, W, H, newblocked, via_cost, forbidden_Vias)
+        branch = traceback(labels, target, W, H, newblocked, via_cost, forbidden_Vias)
         if branch is None:
             return None
         branches.append(branch)
