@@ -1,0 +1,22 @@
+# generated: 25x19, 12 nets
+.grid 25 19
+.via_cost 2
+.block * 2 12 5 12
+.block 2 4 17 4 17
+.block 1 10 5 11 7
+.block 2 4 18 5 18
+.block 3 2 5 2 7
+.block * 18 2 18 3
+.block 1 2 0 2 0
+.net N1 16 9 7 18 18 4
+.net N2 14 5 17 7 17 0 5 9
+.net N3 22 7 15 8 0 16
+.net N4 3 2 16 4
+.net N5 5 13 6 0 21 5 12 17
+.net N6 0 18 20 9 16 16 8 16
+.net N7 4 10 21 17 5 0
+.net N8 2 17 20 13 24 11
+.net N9 3 0 3 7 4 4 17 1
+.net N10 22 1 15 12 20 7
+.net N11 8 14 0 12 16 18 8 11
+.net N12 24 7 17 18
