@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OptimaLee viewer</title>
+<style>
+  :root {
+    --bg: #eceff3; --panel: #ffffff; --ink: #1d2433; --muted: #5f6b7d; --line: #cfd5de; --line2: #e3e7ed;
+    --accent: #1f5fae; --accent-ink: #ffffff; --bar: #f7f8fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding-bottom: 26px; background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header .file { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .wrap { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 40px - 26px); }
+  aside { background: var(--bar); border-right: 1px solid var(--line); padding: 10px 12px; overflow-y: auto; }
+  main { padding: 10px 12px; overflow-x: auto; }
+  h2 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line2); }
+  h2:first-child { margin-top: 0; }
+  .row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; align-items: center; }
+  button, select, input[type=number] {
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+    padding: 4px 9px; font: inherit; cursor: pointer; height: 26px;
+  }
+  button:hover { background: #f1f4f8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.primary:hover { background: #1a5299; }
+  button.on { background: #dfe9f6; border-color: #9ab6dc; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=number] { width: 56px; }
+  input[type=range] { width: 100%; }
+  label { color: var(--muted); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin-bottom: 4px; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 3px 0 0 3px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 3px 3px 0; }
+  .netlist { display: flex; flex-direction: column; border: 1px solid var(--line); background: #fff; border-radius: 3px; max-height: 210px; overflow-y: auto; }
+  .net { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .net:last-child { border-bottom: none; }
+  .net.sel { background: #dfe9f6; }
+  .swatch { width: 10px; height: 10px; flex: none; }
+  .net .pins { color: var(--muted); margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .net .x { color: var(--muted); padding: 0 2px; }
+  .net .x:hover { color: #b3261e; }
+  table.stats { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+  table.stats td { padding: 5px 10px; border-right: 1px solid var(--line2); white-space: nowrap; }
+  table.stats td:last-child { border-right: none; width: 100%; white-space: normal; }
+  table.stats .k { color: var(--muted); font-size: 11px; display: block; }
+  table.stats .v { font-size: 15px; font-weight: 600; }
+  .layers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .layer { background: var(--panel); border: 1px solid var(--line); }
+  .layer .t { font-weight: 600; padding: 5px 8px; border-bottom: 1px solid var(--line2); background: var(--bar); font-size: 12px; }
+  .layer .t span { color: var(--muted); font-weight: 400; }
+  .layer canvas { margin: 6px; }
+  canvas { display: block; }
+  .lower { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(280px, 380px); gap: 10px; margin-top: 10px; }
+  .box { background: var(--panel); border: 1px solid var(--line); }
+  .box .t { font-weight: 600; padding: 5px 8px; border-bottom: 1px solid var(--line2); background: var(--bar); font-size: 12px; }
+  .box .t span { color: var(--muted); font-weight: 400; }
+  .box .c { padding: 8px; }
+  #log { font: 11.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; height: 440px; overflow-y: auto; white-space: pre-wrap; color: #39424f; }
+  #log b { color: var(--ink); }
+  textarea { width: 100%; height: 120px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 3px; font: 11.5px ui-monospace, Menlo, monospace; padding: 6px; resize: vertical; }
+  .hint { color: var(--muted); font-size: 11.5px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 11.5px; margin: 6px 0 0; }
+  .legend i { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; border: 1px solid #9aa4b2; }
+  .status { height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 12px; background: var(--bar); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; }
+  .status b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OptimaLee</h1>
+  <span class="sub">3-layer maze router · interactive viewer</span>
+  <span class="file" id="fileinfo"></span>
+</header>
+<div class="wrap">
+<aside>
+  <h2>Grid</h2>
+  <div class="row">
+    <label style="width:42px">Size</label>
+    <select id="size">
+      <option value="10x8">10 × 8</option>
+      <option value="16x12" selected>16 × 12</option>
+      <option value="20x14">20 × 14</option>
+      <option value="24x16">24 × 16</option>
+    </select>
+    </div><div class="row"><label style="width:42px">Via</label><input type="number" id="via" min="1" max="20" value="2">
+  </div>
+
+  <h2>Edit</h2>
+  <div id="tools">
+    <div class="seg"><button data-tool="pin" class="on">Pin</button><button data-tool="erase">Erase</button><button data-tool="ball">Block all</button></div>
+    <div class="row" style="margin:6px 0 4px"><label style="width:42px">Block</label></div>
+    <div class="seg"><button data-tool="b1">M1</button><button data-tool="b2">M2</button><button data-tool="b3">M3</button></div>
+  </div>
+  <div class="hint">Pins are placed on M1. Drag to paint blocks.</div>
+
+  <h2>Nets</h2>
+  <div class="netlist" id="nets"></div>
+  <div class="row" style="margin-top:8px">
+    <button id="addNet">New net</button>
+    <button id="example">Example</button>
+    <button id="clearAll">Clear</button>
+  </div>
+
+  <h2>Run</h2>
+  <div class="row">
+    <button class="primary" id="run">Run</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="step">Step</button>
+    <button id="finish">Finish</button>
+    <button id="reset">Reset</button>
+  </div>
+  <label>Speed <span id="speedv"></span></label>
+  <input type="range" id="speed" min="1" max="100" value="45">
+  <div class="row" style="margin-top:6px">
+    <label><input type="checkbox" id="showLabels" checked> Labels</label>
+    <label><input type="checkbox" id="showWave" checked> Wavefront</label>
+  </div>
+  <div class="row">
+    <label>Order</label>
+    <select id="ordering">
+      <option value="mtf">File, move-to-front</option>
+      <option value="short">Shortest first</option>
+    </select>
+  </div>
+
+  <h2>Netlist</h2>
+  <textarea id="txt" spellcheck="false" placeholder=".grid 16 12&#10;.via_cost 2&#10;.block 1 4 2 4 6&#10;.net A 1 3 12 3"></textarea>
+  <div class="row" style="margin-top:6px">
+    <button id="import">Load</button>
+    <button id="export">Export</button>
+  </div>
+  <div class="hint">run.py input format (.grid, .via_cost, .block, .net).</div>
+</aside>
+
+<main>
+  <table class="stats"><tr>
+    <td><span class="k">State</span><span class="v" id="sPhase">editing</span></td>
+    <td><span class="k">Cost</span><span class="v" id="sCost">–</span></td>
+    <td><span class="k">WL / vias</span><span class="v" id="sWL">–</span></td>
+    <td><span class="k">Labeled (branch / total)</span><span class="v" id="sLab">–</span></td>
+    <td><span class="k">Rip-ups</span><span class="v" id="sRip">–</span></td>
+    <td><span class="k">Net</span><span class="v" id="sNet">–</span></td>
+    <td><span class="k">Order</span><span class="v" id="sOrder" style="font-size:13px">–</span></td>
+  </tr></table>
+
+  <div class="layers" id="layers"></div>
+  <div class="legend">
+    <span><i style="background:#b8bfca"></i>block</span>
+    <span><i style="background:linear-gradient(90deg,#dbe8f7,#7aa7dc)"></i>label, cheap to costly</span>
+    <span><i style="background:#fff;border:2px solid #d4880f"></i>wavefront</span>
+    <span><i style="background:#1d2433"></i>traceback</span>
+    <span><i style="background:#fff;border-radius:50%"></i>pin</span>
+    <span><i style="background:#888;border:2px solid #1d2433"></i>via</span>
+    <span><i style="background:#f6d5d2"></i>DR3 keep-out</span>
+  </div>
+
+  <div class="lower">
+    <div class="box">
+      <div class="t">Layer stack <span>M1 bottom, M3 top</span></div>
+      <div class="c"><canvas id="iso"></canvas></div>
+    </div>
+    <div class="box">
+      <div class="t">Log</div>
+      <div class="c"><div id="log"></div></div>
+    </div>
+  </div>
+</main>
+</div>
+<div class="status"><span>Grid <b id="stGrid"></b></span><span>Via cost <b id="stVia"></b></span><span>Nets <b id="stNets"></b></span><span>Blocked points <b id="stBlk"></b></span><span id="stHover"></span></div>
+
+<script>
+"use strict";
+/* ---------------- state ---------------- */
+const COLORS = ["#1f77b4","#d62728","#2ca02c","#ff7f0e","#9467bd","#8c564b","#e377c2","#17becf","#7f7f7f","#bcbd22","#393b79","#ad494a","#637939","#843c39"];
+let W = 16, H = 12, VIA = 2;
+let blocks = new Set();          // "x,y,l"
+let nets = [];                   // {name, color, pins:[[x,y],...]}
+let curNet = -1;
+let tool = "pin";
+
+// routing / animation state
+let gen = null, running = false, timer = null;
+let view = freshView();
+function freshView() {
+  return {
+    labels: null, wave: new Set(), trace: [], routes: {}, forbidden: new Set(),
+    phase: "editing", curNet: null, labeledBranch: 0, labeledAll: 0, ripups: 0, order: [], done: false,
+    activeTree: new Set()
+  };
+}
+
+const key = (x, y, l) => x + "," + y + "," + l;
+const idx = (x, y, l) => (l - 1) * W * H + y * W + x;
+const unidx = i => { const l = Math.floor(i / (W * H)) + 1, r = i % (W * H); return [r % W, Math.floor(r / W), l]; };
+const MOVES = [[0,1,0],[1,0,0],[0,-1,0],[-1,0,0],[0,0,1],[0,0,-1]]; // N E S W Up Down
+
+/* ---------------- router (same rules as router.py) ---------------- */
+function isValid(x, y, l, m, blocked, forbidden) {
+  const [dx, dy, dl] = m, nx = x + dx, ny = y + dy, nl = l + dl;
+  if (nx < 0 || ny < 0 || nx >= W || ny >= H || nl < 1 || nl > 3) return false;
+  if (blocked[idx(nx, ny, nl)]) return false;
+  if ((l % 2) && dy) return false;          // M1, M3: east-west only
+  if (!(l % 2) && dx) return false;         // M2: north-south only
+  if (dl && forbidden.has(key(x, y, Math.min(l, nl)))) return false;   // DR3
+  return true;
+}
+
+class Heap {
+  constructor() { this.a = []; }
+  push(v) { const a = this.a; a.push(v); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (less(a[i], a[p])) { [a[i], a[p]] = [a[p], a[i]]; i = p; } else break; } }
+  pop() { const a = this.a, top = a[0], last = a.pop();
+    if (a.length) { a[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < a.length && less(a[l], a[m])) m = l; if (r < a.length && less(a[r], a[m])) m = r;
+        if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m; } }
+    return top; }
+  get size() { return this.a.length; }
+}
+function less(p, q) { return p[0] < q[0] || (p[0] === q[0] && p[1] < q[1]); }
+
+function* dijkstra(tree, blocked, forbidden) {
+  const labels = new Float64Array(3 * W * H).fill(Infinity);
+  const heap = new Heap();
+  for (const t of tree) { labels[t] = 0; heap.push([0, t]); }
+  yield { type: "labels", labels, fresh: [...tree] };
+  while (heap.size) {
+    const [c, p] = heap.pop();
+    if (c > labels[p]) continue;
+    const [x, y, l] = unidx(p);
+    const fresh = [];
+    for (const m of MOVES) {
+      if (!isValid(x, y, l, m, blocked, forbidden)) continue;
+      const q = idx(x + m[0], y + m[1], l + m[2]);
+      const nc = c + (m[2] ? VIA : 1);
+      if (nc < labels[q]) { labels[q] = nc; heap.push([nc, q]); fresh.push(q); }
+    }
+    if (fresh.length) yield { type: "labels", labels, fresh, popped: p };
+  }
+  return labels;
+}
+
+function traceback(labels, target, blocked, forbidden) {
+  if (!isFinite(labels[target])) return null;
+  const path = [target]; let cur = target, guard = 0;
+  while (labels[cur] !== 0 && guard++ < 100000) {
+    const [x, y, l] = unidx(cur); let moved = false;
+    for (const m of MOVES) {
+      if (!isValid(x, y, l, m, blocked, forbidden)) continue;
+      const q = idx(x + m[0], y + m[1], l + m[2]);
+      if (labels[q] + (m[2] ? VIA : 1) === labels[cur]) { cur = q; path.push(q); moved = true; break; }
+    }
+    if (!moved) return null;
+  }
+  return path.reverse();
+}
+
+function* routeNet(net, baseBlocked, forbidden, view) {
+  const pins = net.pins.map(([x, y]) => idx(x, y, 1));
+  const tree = new Set([pins[0]]);
+  const branches = [];
+  view.activeTree = tree;
+  for (let k = 1; k < pins.length; k++) {
+    const blocked = baseBlocked.slice();
+    for (let j = k + 1; j < pins.length; j++) blocked[pins[j]] = 1;
+    blocked[pins[k]] = 0;
+    view.labeledBranch = 0; view.trace = [];
+    yield { type: "branch", net: net.name, k };
+    const it = dijkstra(tree, blocked, forbidden);
+    let r = it.next(), labels = null;
+    while (!r.done) {
+      labels = r.value.labels;
+      view.labels = labels;
+      view.wave = new Set(r.value.fresh);
+      view.labeledBranch += r.value.fresh.length;
+      view.labeledAll += r.value.fresh.length;
+      yield { type: "tick" };
+      r = it.next();
+    }
+    labels = r.value;
+    const path = traceback(labels, pins[k], blocked, forbidden);
+    view.wave = new Set();
+    if (!path) { yield { type: "branchFail", net: net.name, k }; return null; }
+    for (let i = path.length - 1; i >= 0; i--) {    // reveal traceback from the pin back to the tree
+      view.trace = path.slice(i);
+      yield { type: "trace" };
+    }
+    branches.push(path);
+    for (const p of path) tree.add(p);
+    yield { type: "branchDone", net: net.name, k, cost: labels[pins[k]] };
+  }
+  return branches;
+}
+
+function netCost(branches) {
+  let wl = 0, v = 0;
+  for (const b of branches) for (let i = 1; i < b.length; i++) {
+    if (unidx(b[i])[2] !== unidx(b[i - 1])[2]) v++; else wl++;
+  }
+  return [wl, v];
+}
+
+function addZones(branches, forbidden) {
+  for (const b of branches) for (let i = 1; i < b.length; i++) {
+    const [ax, ay, al] = unidx(b[i]), [, , bl] = unidx(b[i - 1]);
+    if (al !== bl) { const cut = Math.min(al, bl);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) forbidden.add(key(ax + dx, ay + dy, cut)); }
+  }
+}
+
+function* routeAll(view) {
+  const live = nets.filter(n => n.pins.length >= 2);
+  if (!live.length) { log("No net has two pins yet."); return; }
+  let order = live.map(n => n.name);
+  if (document.getElementById("ordering").value === "short") {
+    const len = n => { let s = 0; for (let i = 1; i < n.pins.length; i++) s += Math.abs(n.pins[i][0] - n.pins[0][0]) + Math.abs(n.pins[i][1] - n.pins[0][1]); return s; };
+    order.sort((a, b) => len(live.find(n => n.name === a)) - len(live.find(n => n.name === b)));
+  }
+  const byName = Object.fromEntries(live.map(n => [n.name, n]));
+  const base = new Uint8Array(3 * W * H);
+  for (const b of blocks) { const [x, y, l] = b.split(",").map(Number); base[idx(x, y, l)] = 1; }
+  for (let attempt = 0; attempt < 100; attempt++) {
+    view.order = order.slice();
+    view.routes = {}; view.forbidden = new Set();
+    const used = new Uint8Array(3 * W * H);
+    let failed = null;
+    log(`<b>Attempt ${attempt + 1}</b>: order ${order.join(" ")}`);
+    for (const name of order) {
+      const blocked = base.slice();
+      for (let i = 0; i < used.length; i++) if (used[i]) blocked[i] = 1;
+      for (const n of live) if (n.name !== name) for (const [x, y] of n.pins) blocked[idx(x, y, 1)] = 1;
+      view.curNet = name; view.phase = "routing " + name;
+      const br = yield* routeNet(byName[name], blocked, view.forbidden, view);
+      if (!br) { failed = name; log(`  ${name} <b>failed</b>: no path left`); break; }
+      view.routes[name] = br;
+      for (const b of br) for (const p of b) used[p] = 1;
+      addZones(br, view.forbidden);
+      const [wl, v] = netCost(br);
+      log(`  ${name} routed: WL ${wl}, vias ${v}, cost ${wl + VIA * v}`);
+      view.labels = null; view.trace = [];
+      yield { type: "netDone" };
+    }
+    if (!failed) {
+      view.phase = "done"; view.curNet = null; view.done = true; view.labels = null; view.trace = [];
+      const t = totals(); log(`<b>Done</b>: cost ${t[2]} (WL ${t[0]}, vias ${t[1]}), ${view.ripups} rip-up(s)`);
+      return;
+    }
+    order.splice(order.indexOf(failed), 1); order.unshift(failed);
+    view.ripups++;
+    log(`  rip up everything, move ${failed} to the front`);
+    yield { type: "ripup" };
+  }
+  view.phase = "gave up"; log("<b>Gave up</b> after 100 attempts.");
+}
+
+function totals() {
+  let wl = 0, v = 0;
+  for (const br of Object.values(view.routes)) { const [a, b] = netCost(br); wl += a; v += b; }
+  return [wl, v, wl + VIA * v];
+}
+
+/* ---------------- animation ---------------- */
+function stepsPerFrame() {
+  const s = +document.getElementById("speed").value;
+  return s >= 95 ? 400 : Math.max(1, Math.round(Math.pow(1.07, s) / 3));
+}
+function delay() {
+  const s = +document.getElementById("speed").value;
+  return Math.max(0, 260 - s * 3);
+}
+function ensureGen() {
+  if (!gen) { view = freshView(); VIA = clampVia(); gen = routeAll(view); log("<b>Start</b> with via cost " + VIA); }
+}
+function advance(n) {
+  for (let i = 0; i < n; i++) {
+    const r = gen.next();
+    if (r.done) { stop(); gen = null; view.done = true; if (view.phase.startsWith("routing")) view.phase = "done"; break; }
+    if (r.value && (r.value.type === "branchDone" || r.value.type === "ripup")) { if (n < 50) break; }
+  }
+  draw();
+}
+function loop() {
+  if (!running) return;
+  advance(stepsPerFrame());
+  if (running) timer = setTimeout(() => requestAnimationFrame(loop), delay());
+}
+function start() { ensureGen(); running = true; setButtons(); loop(); }
+function stop() { running = false; clearTimeout(timer); setButtons(); }
+function setButtons() {
+  document.getElementById("run").disabled = running;
+  document.getElementById("pause").disabled = !running;
+}
+function resetRun() { stop(); gen = null; view = freshView(); draw(); }
+
+/* ---------------- drawing ---------------- */
+let cell = 30;
+const canv = [];
+function buildLayers() {
+  const holder = document.getElementById("layers"); holder.innerHTML = "";
+  canv.length = 0;
+  const avail = Math.max(700, document.querySelector("main").clientWidth - 30);
+  cell = Math.max(14, Math.min(34, Math.floor((avail / 3 - 52) / W)));
+  const names = ["M1 <span>· horizontal</span>", "M2 <span>· vertical</span>", "M3 <span>· horizontal</span>"];
+  for (let l = 1; l <= 3; l++) {
+    const d = document.createElement("div"); d.className = "layer";
+    d.innerHTML = `<div class="t">${names[l - 1]}</div>`;
+    const c = document.createElement("canvas");
+    const dpr = window.devicePixelRatio || 1;
+    c.width = (W * cell + 22) * dpr; c.height = (H * cell + 18) * dpr;
+    c.style.width = (W * cell + 22) + "px"; c.style.height = (H * cell + 18) + "px";
+    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.dataset.layer = l;
+    attachEditing(c, l);
+    d.appendChild(c); holder.appendChild(d); canv.push(c);
+  }
+  const iso = document.getElementById("iso");
+  const dpr = window.devicePixelRatio || 1;
+  const iw = Math.max(460, document.querySelector(".lower .box").clientWidth - 24), ih = 460;
+  iso.width = iw * dpr; iso.height = ih * dpr; iso.style.width = iw + "px"; iso.style.height = ih + "px";
+  iso.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+const OX = 20, OY = 2;
+const cx = x => OX + x * cell + cell / 2;
+const cy = y => OY + (H - 1 - y) * cell + cell / 2;
+function heat(t) {
+  const a = [219, 232, 247], b = [122, 167, 220];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+}
+function netColor(name) { const n = nets.find(n => n.name === name); return n ? n.color : "#fff"; }
+
+function draw() {
+  let maxLab = 1;
+  if (view.labels) for (const v of view.labels) if (isFinite(v) && v > maxLab) maxLab = v;
+  const showLab = document.getElementById("showLabels").checked;
+  const showWave = document.getElementById("showWave").checked;
+  for (let l = 1; l <= 3; l++) {
+    const g = canv[l - 1].getContext("2d");
+    g.clearRect(0, 0, W * cell + 22, H * cell + 18);
+    g.fillStyle = "#ffffff"; g.fillRect(OX, OY, W * cell, H * cell);
+    // axes
+    g.fillStyle = "#8a94a3"; g.font = "9px -apple-system, Arial"; g.textAlign = "right";
+    for (let y = 0; y < H; y++) g.fillText(y, OX - 4, cy(y) + 3);
+    // labels heatmap
+    if (view.labels) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const v = view.labels[idx(x, y, l)];
+        if (!isFinite(v)) continue;
+        g.fillStyle = heat(v / maxLab); g.globalAlpha = 1;
+        g.fillRect(OX + x * cell + 1, OY + (H - 1 - y) * cell + 1, cell - 2, cell - 2);
+        g.globalAlpha = 1;
+        if (showLab && cell >= 20) {
+          g.fillStyle = "#24364f"; g.font = `${Math.max(9, Math.floor(cell * 0.34))}px ui-monospace, Menlo, monospace`; g.textAlign = "center";
+          g.fillText(v, cx(x), cy(y) + 4);
+        }
+      }
+      if (showWave) {
+        g.strokeStyle = "#d4880f"; g.lineWidth = 2;
+        for (const p of view.wave) { const [x, y, pl] = unidx(p); if (pl !== l) continue;
+          g.strokeRect(OX + x * cell + 2, OY + (H - 1 - y) * cell + 2, cell - 4, cell - 4); }
+      }
+    }
+    // grid
+    g.strokeStyle = "#e4e8ee"; g.lineWidth = 1;
+    for (let x = 0; x <= W; x++) { g.beginPath(); g.moveTo(OX + x * cell, OY); g.lineTo(OX + x * cell, OY + H * cell); g.stroke(); }
+    for (let y = 0; y <= H; y++) { g.beginPath(); g.moveTo(OX, OY + y * cell); g.lineTo(OX + W * cell, OY + y * cell); g.stroke(); }
+    // direction hint
+    g.strokeStyle = "rgba(169,184,208,.18)"; g.lineWidth = 1;
+    // blocks
+    for (const b of blocks) { const [x, y, bl] = b.split(",").map(Number); if (bl !== l) continue;
+      g.fillStyle = "#c3c9d2"; g.fillRect(OX + x * cell, OY + (H - 1 - y) * cell, cell, cell);
+      g.strokeStyle = "#a3abb7"; g.beginPath(); g.moveTo(OX + x * cell + 3, OY + (H - 1 - y) * cell + cell - 3); g.lineTo(OX + x * cell + cell - 3, OY + (H - 1 - y) * cell + 3); g.stroke(); }
+    // forbidden via spots touching this layer (cut l-1..l or l..l+1)
+    if (view.forbidden.size && !view.done) {
+      g.fillStyle = "rgba(214,39,40,.16)";
+      for (const f of view.forbidden) { const [x, y, cut] = f.split(",").map(Number);
+        if ((cut === l || cut === l - 1) && x >= 0 && y >= 0 && x < W && y < H)
+          g.fillRect(OX + x * cell + cell * 0.3, OY + (H - 1 - y) * cell + cell * 0.3, cell * 0.4, cell * 0.4); }
+    }
+    // routes
+    const allPaths = [];
+    for (const [name, br] of Object.entries(view.routes)) for (const b of br) allPaths.push([name, b, false]);
+    if (view.curNet && view.activeTree && !view.done) {
+      // branches of the net in progress live in the tree; draw them via trace-less tree highlight
+    }
+    for (const [name, b] of allPaths) drawPath(g, b, l, netColor(name), Math.max(3, cell * 0.22));
+    if (view.trace.length) drawPath(g, view.trace, l, "#1d2433", Math.max(3, cell * 0.22), true);
+    // active tree (net being routed, before it is committed)
+    if (view.curNet && !view.done) {
+      g.fillStyle = netColor(view.curNet);
+      for (const p of view.activeTree) { const [x, y, pl] = unidx(p); if (pl !== l) continue;
+        g.globalAlpha = 0.9; g.beginPath(); g.arc(cx(x), cy(y), Math.max(3, cell * 0.16), 0, 7); g.fill(); g.globalAlpha = 1; }
+    }
+    // pins (M1, but show ghost on other layers)
+    for (const n of nets) for (const [x, y] of n.pins) {
+      g.lineWidth = l === 1 ? 3 : 1.5; g.strokeStyle = n.color; g.globalAlpha = l === 1 ? 1 : 0.35;
+      g.beginPath(); g.arc(cx(x), cy(y), cell * 0.36, 0, 7); g.stroke(); g.globalAlpha = 1;
+      if (l === 1 && cell >= 18) { g.fillStyle = n.color; g.font = `600 ${Math.max(9, Math.floor(cell * 0.3))}px -apple-system, Arial`; g.textAlign = "left";
+        g.fillText(n.name, cx(x) + cell * 0.32, cy(y) - cell * 0.28); }
+    }
+  }
+  drawIso();
+  updateStats();
+}
+function drawPath(g, b, l, color, w, isTrace) {
+  g.strokeStyle = color; g.lineWidth = w; g.lineCap = "round";
+  for (let i = 1; i < b.length; i++) {
+    const [ax, ay, al] = unidx(b[i - 1]), [bx, by, bl] = unidx(b[i]);
+    if (al === bl && al === l) { g.beginPath(); g.moveTo(cx(ax), cy(ay)); g.lineTo(cx(bx), cy(by)); g.stroke(); }
+    else if (al !== bl && (al === l || bl === l)) {
+      const s = cell * 0.5;
+      g.fillStyle = color; g.fillRect(cx(ax) - s / 2, cy(ay) - s / 2, s, s);
+      g.lineWidth = 1.5; g.strokeStyle = isTrace ? "#d4880f" : "#1d2433"; g.strokeRect(cx(ax) - s / 2, cy(ay) - s / 2, s, s);
+      g.strokeStyle = color; g.lineWidth = w;
+    }
+  }
+}
+
+/* isometric 3D view */
+function drawIso() {
+  const c = document.getElementById("iso"), g = c.getContext("2d");
+  const cw = parseFloat(c.style.width), ch = parseFloat(c.style.height);
+  g.clearRect(0, 0, cw, ch);
+  const s = Math.min((cw - 90) / (W + H * 0.55), (ch - 120) / (H * 0.33 * 3));
+  const layerGap = H * s * 0.33 + 34;
+  const proj = (x, y, l) => [40 + x * s + y * s * 0.55, ch - 24 - y * s * 0.33 - (l - 1) * layerGap];
+  const lnames = ["M1", "M2", "M3"];
+  for (let l = 1; l <= 3; l++) {
+    const a = proj(-0.5, -0.5, l), b = proj(W - 0.5, -0.5, l), d = proj(W - 0.5, H - 0.5, l), e = proj(-0.5, H - 0.5, l);
+    g.fillStyle = ["rgba(31,95,174,.06)", "rgba(31,95,174,.06)", "rgba(31,95,174,.06)"][l - 1];
+    g.strokeStyle = "#b9c2cf"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...d); g.lineTo(...e); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#5f6b7d"; g.font = "11px -apple-system, Arial"; g.textAlign = "left"; g.fillText(lnames[l - 1], b[0] + 6, b[1]);
+    for (const bk of blocks) { const [x, y, bl] = bk.split(",").map(Number); if (bl !== l) continue;
+      const p1 = proj(x - .45, y - .45, l), p2 = proj(x + .45, y - .45, l), p3 = proj(x + .45, y + .45, l), p4 = proj(x - .45, y + .45, l);
+      g.fillStyle = "rgba(150,160,175,.55)"; g.beginPath(); g.moveTo(...p1); g.lineTo(...p2); g.lineTo(...p3); g.lineTo(...p4); g.closePath(); g.fill(); }
+    if (view.labels) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = view.labels[idx(x, y, l)]; if (!isFinite(v)) continue;
+        const [px, py] = proj(x, y, l); g.fillStyle = view.wave.has(idx(x, y, l)) ? "#d4880f" : "rgba(122,167,220,.55)";
+        g.beginPath(); g.arc(px, py, view.wave.has(idx(x, y, l)) ? 2.8 : 1.6, 0, 7); g.fill(); }
+    }
+  }
+  const drawP = (b, color, w) => {
+    g.strokeStyle = color; g.lineWidth = w; g.lineCap = "round";
+    for (let i = 1; i < b.length; i++) { const p = unidx(b[i - 1]), q = unidx(b[i]);
+      g.beginPath(); g.moveTo(...proj(...p)); g.lineTo(...proj(...q)); g.stroke(); }
+  };
+  for (const [name, br] of Object.entries(view.routes)) for (const b of br) drawP(b, netColor(name), 3);
+  if (view.trace.length) drawP(view.trace, "#1d2433", 3.5);
+  for (const n of nets) for (const [x, y] of n.pins) { const [px, py] = proj(x, y, 1);
+    g.strokeStyle = n.color; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 4.5, 0, 7); g.stroke(); }
+}
+
+function updateStats() {
+  document.getElementById("sPhase").textContent = view.phase;
+  const anyRoute = Object.keys(view.routes).length;
+  if (anyRoute) { const [wl, v, c] = totals(); document.getElementById("sCost").textContent = c; document.getElementById("sWL").textContent = wl + " / " + v; }
+  else { document.getElementById("sCost").textContent = "–"; document.getElementById("sWL").textContent = "–"; }
+  document.getElementById("sLab").textContent = view.labeledAll ? view.labeledBranch + " / " + view.labeledAll : "–";
+  document.getElementById("sRip").textContent = gen || view.done ? view.ripups : "–";
+  document.getElementById("sNet").textContent = view.curNet || (view.done ? "all routed" : "–");
+  document.getElementById("sOrder").textContent = view.order.length ? view.order.join(" ") : "–";
+  document.getElementById("stGrid").textContent = W + " × " + H + " × 3";
+  document.getElementById("stVia").textContent = document.getElementById("via").value;
+  document.getElementById("stNets").textContent = nets.length;
+  document.getElementById("stBlk").textContent = blocks.size;
+}
+
+/* ---------------- editing ---------------- */
+let painting = false, paintMode = null;
+function cellAt(c, e) {
+  const r = c.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - OX) / cell), yy = Math.floor((e.clientY - r.top - OY) / cell);
+  const y = H - 1 - yy;
+  if (x < 0 || y < 0 || x >= W || y >= H) return null;
+  return [x, y];
+}
+function attachEditing(c, l) {
+  c.addEventListener("mousedown", e => {
+    const p = cellAt(c, e); if (!p) return;
+    if (gen || view.done) resetRun();
+    painting = true; paintMode = null; applyTool(p, l, true); draw();
+  });
+  c.addEventListener("mousemove", e => {
+    const hp = cellAt(c, e);
+    if (hp) { const v = view.labels ? view.labels[idx(hp[0], hp[1], l)] : Infinity;
+      document.getElementById("stHover").innerHTML = `(${hp[0]}, ${hp[1]}, M${l})` + (isFinite(v) ? `  label <b>${v}</b>` : ""); }
+    if (!painting || tool === "pin") return;
+    const p = cellAt(c, e); if (!p) return; applyTool(p, l, false); draw();
+  });
+  window.addEventListener("mouseup", () => { painting = false; });
+}
+function pinOwner(x, y) { for (const n of nets) for (let i = 0; i < n.pins.length; i++) if (n.pins[i][0] === x && n.pins[i][1] === y) return [n, i]; return null; }
+function applyTool([x, y], l, first) {
+  if (tool === "pin") {
+    if (pinOwner(x, y)) { log("A pin already sits there."); return; }
+    if (blocks.has(key(x, y, 1))) { log("That M1 point is blocked."); return; }
+    if (curNet < 0 || !nets[curNet]) addNet();
+    nets[curNet].pins.push([x, y]); renderNets(); return;
+  }
+  if (tool === "erase") {
+    const o = pinOwner(x, y);
+    if (o) { o[0].pins.splice(o[1], 1); renderNets(); return; }
+    blocks.delete(key(x, y, l)); return;
+  }
+  const layers = tool === "ball" ? [1, 2, 3] : [+tool[1]];
+  if (first) paintMode = blocks.has(key(x, y, layers[0])) ? "del" : "add";
+  for (const L of layers) {
+    if (L === 1 && pinOwner(x, y)) continue;
+    if (paintMode === "add") blocks.add(key(x, y, L)); else blocks.delete(key(x, y, L));
+  }
+}
+function addNet() {
+  let i = nets.length, name;
+  do { name = "N" + (++i); } while (nets.some(n => n.name === name));
+  nets.push({ name, color: COLORS[(i - 1) % COLORS.length], pins: [] });
+  curNet = nets.length - 1; renderNets();
+}
+function renderNets() {
+  const el = document.getElementById("nets"); el.innerHTML = "";
+  nets.forEach((n, i) => {
+    const d = document.createElement("div"); d.className = "net" + (i === curNet ? " sel" : "");
+    d.innerHTML = `<span class="swatch" style="background:${n.color}"></span>${n.name}<span class="pins">${n.pins.length}</span><span class="x" title="Delete net">×</span>`;
+    d.onclick = ev => { if (ev.target.classList.contains("x")) { nets.splice(i, 1); curNet = Math.min(curNet, nets.length - 1); resetRun(); renderNets(); draw(); return; }
+      curNet = i; setTool("pin"); renderNets(); };
+    el.appendChild(d);
+  });
+  if (!nets.length) el.innerHTML = '<div class="hint" style="padding:6px 8px">No nets. Click a cell with the Pin tool.</div>';
+}
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll("#tools button").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+}
+
+/* ---------------- import / export ---------------- */
+function exportText() {
+  const lines = [`.grid ${W} ${H}`, `.via_cost ${clampVia()}`];
+  for (const b of [...blocks].sort()) { const [x, y, l] = b.split(","); lines.push(`.block ${l} ${x} ${y} ${x} ${y}`); }
+  for (const n of nets) if (n.pins.length) lines.push(`.net ${n.name} ` + n.pins.map(p => p.join(" ")).join(" "));
+  return lines.join("\n") + "\n";
+}
+function importText(t) {
+  const toks = t.split("\n").map(l => l.split("#")[0]).join(" ").split(/\s+/).filter(Boolean);
+  let i = 0, nW = W, nH = H, nVia = VIA; const nb = new Set(), nn = [];
+  while (i < toks.length) {
+    const d = toks[i++]; const args = [];
+    while (i < toks.length && !toks[i].startsWith(".")) args.push(toks[i++]);
+    if (d === ".grid") { nW = +args[0]; nH = +args[1]; }
+    else if (d === ".via_cost") nVia = +args[0];
+    else if (d === ".block") { const L = args[0]; const [x1, y1, x2, y2] = args.slice(1).map(Number);
+      const ls = L === "*" ? [1, 2, 3] : [+L];
+      for (const l of ls) for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) nb.add(key(x, y, l)); }
+    else if (d === ".net") { const pins = []; for (let k = 1; k + 1 < args.length; k += 2) pins.push([+args[k], +args[k + 1]]);
+      nn.push({ name: args[0], color: COLORS[nn.length % COLORS.length], pins }); }
+    else throw new Error("unknown directive " + d);
+  }
+  if (!(nW > 0 && nH > 0 && nW <= 40 && nH <= 30)) throw new Error("grid must be at most 40 × 30");
+  W = nW; H = nH; VIA = nVia; blocks = nb; nets = nn; curNet = nets.length ? 0 : -1;
+  document.getElementById("via").value = VIA;
+  const sel = document.getElementById("size"); const v = W + "x" + H;
+  if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = W + " × " + H; sel.appendChild(o); }
+  sel.value = v;
+}
+function loadExample() {
+  importText(`.grid 16 12
+.via_cost 2
+.block * 7 0 7 4
+.block * 7 7 7 11
+.block 1 11 3 13 4
+.block 2 3 8 4 9
+.net A 1 2 14 2
+.net B 2 9 13 9 9 6
+.net C 1 6 14 5
+.net D 10 1 12 10
+.net E 4 4 4 10 12 7`);
+}
+
+/* ---------------- misc ---------------- */
+function clampVia() { let v = Math.round(+document.getElementById("via").value || 1); v = Math.max(1, Math.min(20, v)); document.getElementById("via").value = v; return v; }
+function log(html) { const el = document.getElementById("log"); el.innerHTML += html + "\n"; el.scrollTop = el.scrollHeight; }
+
+/* ---------------- wiring ---------------- */
+document.querySelectorAll("#tools button").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.getElementById("addNet").onclick = () => { addNet(); setTool("pin"); };
+document.getElementById("example").onclick = () => { resetRun(); loadExample(); buildLayers(); renderNets(); draw(); log("Example loaded."); };
+document.getElementById("clearAll").onclick = () => { resetRun(); nets = []; blocks = new Set(); curNet = -1; renderNets(); draw(); document.getElementById("log").innerHTML = ""; };
+document.getElementById("size").onchange = e => { const [w, h] = e.target.value.split("x").map(Number); W = w; H = h;
+  blocks = new Set([...blocks].filter(b => { const [x, y] = b.split(",").map(Number); return x < W && y < H; }));
+  nets.forEach(n => n.pins = n.pins.filter(([x, y]) => x < W && y < H));
+  resetRun(); buildLayers(); renderNets(); draw(); };
+document.getElementById("via").onchange = () => { clampVia(); resetRun(); };
+document.getElementById("run").onclick = start;
+document.getElementById("pause").onclick = stop;
+document.getElementById("step").onclick = () => { stop(); ensureGen(); advance(1); };
+document.getElementById("finish").onclick = () => { stop(); ensureGen(); let guard = 0; while (gen && guard++ < 2000000) { const r = gen.next(); if (r.done) { gen = null; view.done = true; } } draw(); };
+document.getElementById("reset").onclick = () => { resetRun(); log("Routing reset."); };
+document.getElementById("speed").oninput = () => { document.getElementById("speedv").textContent = document.getElementById("speed").value; };
+document.getElementById("showLabels").onchange = draw;
+document.getElementById("showWave").onchange = draw;
+document.getElementById("import").onclick = () => { try { resetRun(); importText(document.getElementById("txt").value); buildLayers(); renderNets(); draw(); log("Imported."); } catch (err) { log("Import failed: " + err.message); } };
+document.getElementById("export").onclick = () => { document.getElementById("txt").value = exportText(); };
+window.addEventListener("resize", () => { buildLayers(); draw(); });
+
+document.getElementById("speedv").textContent = document.getElementById("speed").value;
+loadExample(); buildLayers(); renderNets(); draw();
+log("Example loaded.");
+</script>
+</body>
+</html>
