@@ -61,3 +61,20 @@ python3 experiments/regret.py tests/maze/visible/multi.txt tests/maze/visible/bu
   regret order. Idea borrowed from regret heuristics in vehicle routing.
 
 Columns: total cost, WL, vias, rip-ups, run time, and the net order that succeeded.
+
+## 4. Report items 1-3 (bus.txt by default)
+
+```
+python3 experiments/report_runs.py tests/maze/visible/bus.txt
+```
+
+Uses the main `router.route_all` and prints:
+
+- **Item 1**: total cost, WL, vias, the net order that succeeded and the rip-ups.
+- **Item 2**: the same case routed with VIA_COST 1, 2 and 5 (WL, vias, cost).
+- **Item 3**: the case routed again with DR3 turned off (via zones are never
+  added), the via pairs that would break DR3, each net's cost with DR3 on and off,
+  and the cost DR3 added.
+
+It also writes `experiments/results/<case>_dr3_on.{out,svg}` and
+`<case>_dr3_off.{out,svg}`, drawn with `draw.py`, for the side-by-side slide.
