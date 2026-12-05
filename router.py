@@ -1,4 +1,5 @@
 import heapq
+import random
 
 
 MOVES = [
@@ -157,19 +158,31 @@ def Route_Net(pins, W, H, blocked, via_cost, forbidden_Vias):
     
     
 def route_all(nets, W, H, blocked, via_cost):
+    
+    random.seed(0)
       
     pins_of = dict(nets)
 
     ripups = 0
     order = []
     for name, pins in nets:
-        order.append(name)    
+        order.append(name)  
+        
+    seen = set()
+  
     
-    for attempt in range(100):
+    for attempt in range(300):
         used = set()
         forbidden = set()
         result = {}
         failed = None
+        
+        
+        key = tuple(order)
+        
+        if key in seen: random.shuffle(order)
+        
+        seen.add(tuple(order))
         
         for name in order:
             other_pins = set()
