@@ -7,3 +7,5 @@ grade.py
 figures/
 tests/manifest.json
 tests/maze/
+/bus.out
+/bus.svg
